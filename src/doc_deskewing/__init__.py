@@ -1,6 +1,7 @@
 from .service import (
     BulkDeskewItem,
     CompiledDocument,
+    DeskewConfig,
     DeskewResult,
     ImageEncodingError,
     InvalidDocumentError,
@@ -17,12 +18,14 @@ from .service import (
     decode_image,
     deskew_image,
     deskew_images_bulk,
+    encode_jpeg,
     encode_png,
 )
 
 __all__ = [
     "BulkDeskewItem",
     "CompiledDocument",
+    "DeskewConfig",
     "DeskewResult",
     "ImageEncodingError",
     "InvalidDocumentError",
@@ -39,5 +42,6 @@ __all__ = [
     "decode_image",
     "deskew_image",
     "deskew_images_bulk",
+    "encode_jpeg",
     "encode_png",
 ]
