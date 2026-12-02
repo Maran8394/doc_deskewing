@@ -17,11 +17,16 @@ from skimage.filters import threshold_otsu
 from skimage.transform import hough_line, hough_line_peaks
 
 MAX_IMAGE_BYTES: Final[int] = 20 * 1024 * 1024
-DEFAULT_SKEW_THRESHOLD: Final[float] = 1.0
+DEFAULT_SKEW_THRESHOLD: Final[float] = 0.4
 FAST_DETECTION_MAX_DIMENSION: Final[int] = 1200
 FAST_SAFE_SKEW_LIMIT: Final[float] = 15.0
 FAST_SEARCH_STEP: Final[float] = 0.5
-FAST_MIN_SCORE_IMPROVEMENT_RATIO: Final[float] = 1.01
+FINE_SEARCH_STEP: Final[float] = 0.1
+FAST_MIN_SCORE_IMPROVEMENT_RATIO: Final[float] = 1.03
+MIN_FOREGROUND_PIXELS: Final[int] = 150
+DETECTION_MARGIN_TRIM_RATIO: Final[float] = 0.03
+DEFAULT_PDF_JPEG_QUALITY: Final[int] = 88
+RESIDUAL_SEARCH_WINDOW: Final[float] = 2.0
 PDF_RENDER_DPI: Final[int] = 200
 logger = logging.getLogger("doc_deskewing")
 
@@ -44,6 +49,23 @@ class ImageEncodingError(ImageProcessingError):
 
 class InvalidDocumentError(ImageProcessingError):
     """Raised when the input document type is unsupported or malformed."""
+
+
+@dataclass(frozen=True, slots=True)
+class DeskewConfig:
+    """Configuration options for skew detection, rotation, and output formatting."""
+
+    skew_threshold: float = DEFAULT_SKEW_THRESHOLD
+    search_limit: float = FAST_SAFE_SKEW_LIMIT
+    coarse_step: float = FAST_SEARCH_STEP
+    fine_step: float = FINE_SEARCH_STEP
+    min_score_improvement_ratio: float = FAST_MIN_SCORE_IMPROVEMENT_RATIO
+    min_foreground_pixels: int = MIN_FOREGROUND_PIXELS
+    margin_trim_ratio: float = DETECTION_MARGIN_TRIM_RATIO
+    max_detection_dimension: int = FAST_DETECTION_MAX_DIMENSION
+    enhance: bool = False
+    crop: bool = False
+    pdf_jpeg_quality: int | None = DEFAULT_PDF_JPEG_QUALITY
 
 
 @dataclass(slots=True)
@@ -85,7 +107,9 @@ def is_pdf_bytes(document_bytes: bytes) -> bool:
     return document_bytes[:5] == b"%PDF-"
 
 
-def decode_pdf_page(pdf_bytes: bytes, page_index: int = 0, dpi: int = PDF_RENDER_DPI) -> np.ndarray:
+def decode_pdf_page(
+    pdf_bytes: bytes, page_index: int = 0, dpi: int = PDF_RENDER_DPI
+) -> np.ndarray:
     try:
         pdf = fitz.open(stream=pdf_bytes, filetype="pdf")
     except Exception as exc:
@@ -173,8 +197,19 @@ def decode_document_pages(document_bytes: bytes) -> list[np.ndarray]:
     return [decode_image(document_bytes)]
 
 
+def _to_grayscale(image: np.ndarray) -> np.ndarray:
+    """Convert an RGB, RGBA, or 2D grayscale image to uint8 grayscale."""
+    if image.ndim == 2:
+        return image
+    if image.ndim != 3 or image.shape[2] not in (3, 4):
+        raise InvalidImageError("Expected an RGB, RGBA, or grayscale image.")
+    if image.shape[2] == 4:
+        return cv2.cvtColor(image, cv2.COLOR_RGBA2GRAY)
+    return cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+
+
 def crop_to_content(image: np.ndarray) -> np.ndarray:
-    gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    gray = _to_grayscale(image)
     _, thresh = cv2.threshold(gray, 250, 255, cv2.THRESH_BINARY_INV)
     coords = cv2.findNonZero(thresh)
 
@@ -186,7 +221,7 @@ def crop_to_content(image: np.ndarray) -> np.ndarray:
 
 
 def enhance_text(image: np.ndarray) -> np.ndarray:
-    gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    gray = _to_grayscale(image)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     contrast = clahe.apply(gray)
 
@@ -238,23 +273,61 @@ def find_tilt_angle(image_edges: np.ndarray) -> float:
 
 
 def is_skewed(angle: float, threshold: float = DEFAULT_SKEW_THRESHOLD) -> bool:
-    return abs(angle) > threshold
+    return abs(angle) >= threshold
 
 
-def rotate_image(rgb_image: np.ndarray, angle: float) -> np.ndarray:
+def _estimate_background_color(image: np.ndarray) -> tuple[int, ...] | int:
+    """Estimate background fill value from the outer edges of the page."""
+    height, width = image.shape[:2]
+    strip = max(2, min(height, width) // 100)
+
+    border_samples = [
+        image[:strip, :].reshape(-1, *image.shape[2:]),
+        image[-strip:, :].reshape(-1, *image.shape[2:]),
+        image[:, :strip].reshape(-1, *image.shape[2:]),
+        image[:, -strip:].reshape(-1, *image.shape[2:]),
+    ]
+    border_pixels = np.concatenate(border_samples, axis=0)
+
+    if image.ndim == 2:
+        median_val = float(np.median(border_pixels))
+        fill = (
+            float(np.percentile(border_pixels, 75))
+            if median_val >= 128.0
+            else median_val
+        )
+        return int(round(np.clip(fill, 0, 255)))
+
+    median_rgb = np.median(border_pixels, axis=0)
+    if float(np.mean(median_rgb)) >= 128.0:
+        fill_rgb = np.percentile(border_pixels, 75, axis=0)
+    else:
+        fill_rgb = median_rgb
+    return tuple(int(round(np.clip(c, 0, 255))) for c in fill_rgb[:3])
+
+
+def rotate_image(
+    rgb_image: np.ndarray,
+    angle: float,
+    *,
+    crop: bool = False,
+) -> np.ndarray:
+    """Rotate image around its center using background-matched border fill."""
     height, width = rgb_image.shape[:2]
-    center = (width // 2, height // 2)
+    center = (width / 2.0, height / 2.0)
     matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
+    border_value = _estimate_background_color(rgb_image)
 
     rotated = cv2.warpAffine(
         rgb_image,
         matrix,
         (width, height),
         flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_REPLICATE,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=border_value,
     )
 
-    return crop_to_content(rotated)
+    return crop_to_content(rotated) if crop else rotated
 
 
 def resize_for_fast_detection(
@@ -297,16 +370,163 @@ def normalize_angle_to_small_skew(
 
 def rotate_preview_image(rgb_image: np.ndarray, angle: float) -> np.ndarray:
     height, width = rgb_image.shape[:2]
-    center = (width // 2, height // 2)
+    center = (width / 2.0, height / 2.0)
     matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
 
     return cv2.warpAffine(
         rgb_image,
         matrix,
         (width, height),
-        flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_REPLICATE,
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=0,
     )
+
+
+def _filter_non_text_components(mask: np.ndarray) -> np.ndarray:
+    """Suppress oversized non-text blocks and long vertical border streaks."""
+    height, width = mask.shape
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    if num_labels <= 1:
+        return mask
+
+    comp_w = stats[:, cv2.CC_STAT_WIDTH]
+    comp_h = stats[:, cv2.CC_STAT_HEIGHT]
+
+    # Remove huge blocks (photos, solid shadows) and tall thin vertical border lines
+    # while preserving text characters and horizontal table rules.
+    is_large_block = (comp_h > height * 0.15) & (comp_w > width * 0.15)
+    is_vertical_streak = (comp_h > height * 0.25) & (comp_w < max(6, int(width * 0.02)))
+
+    keep = np.ones(num_labels, dtype=np.uint8)
+    keep[0] = 0
+    keep[is_large_block | is_vertical_streak] = 0
+    return (keep[labels] * 255).astype(np.uint8)
+
+
+def _prepare_detection_mask(
+    image: np.ndarray,
+    max_dimension: int = FAST_DETECTION_MAX_DIMENSION,
+    margin_trim_ratio: float = DETECTION_MARGIN_TRIM_RATIO,
+) -> np.ndarray:
+    """Build a single-channel foreground mask once for fast, border-safe projection scoring."""
+    resized = resize_for_fast_detection(image, max_dimension=max_dimension)
+    gray = _to_grayscale(resized)
+
+    height, width = gray.shape
+    if margin_trim_ratio > 0 and height > 40 and width > 40:
+        dy = min(height // 4, max(1, int(round(height * margin_trim_ratio))))
+        dx = min(width // 4, max(1, int(round(width * margin_trim_ratio))))
+        gray = gray[dy : height - dy, dx : width - dx]
+
+    # Adaptive thresholding handles uneven scanner illumination and faint text.
+    mask = cv2.adaptiveThreshold(
+        gray,
+        255,
+        cv2.ADAPTIVE_THRESH_MEAN_C,
+        cv2.THRESH_BINARY_INV,
+        25,
+        10,
+    )
+
+    fg_ratio = float(np.count_nonzero(mask)) / float(mask.size)
+    if fg_ratio > 0.50:
+        # Handle dark-background / inverted scans gracefully.
+        mask = cv2.adaptiveThreshold(
+            255 - gray,
+            255,
+            cv2.ADAPTIVE_THRESH_MEAN_C,
+            cv2.THRESH_BINARY_INV,
+            25,
+            10,
+        )
+    elif fg_ratio < 0.001 and float(np.ptp(gray)) > 10.0:
+        _, otsu_mask = cv2.threshold(
+            gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
+        )
+        otsu_ratio = float(np.count_nonzero(otsu_mask)) / float(otsu_mask.size)
+        if 0.001 <= otsu_ratio <= 0.45:
+            mask = otsu_mask
+
+    cleaned = _filter_non_text_components(mask)
+    # Mild blur eliminates 0-degree vs non-zero sub-pixel interpolation bias.
+    return cv2.GaussianBlur(cleaned, (3, 3), 0.7)
+
+
+def _projection_sharpness_score(mask: np.ndarray) -> float:
+    """Score horizontal line alignment via row-to-row projection gradient energy."""
+    row_projection = mask.sum(axis=1, dtype=np.float64)
+    diff = np.diff(row_projection)
+    if diff.size == 0:
+        return 0.0
+    return float(np.mean(diff * diff))
+
+
+def _score_mask_at_angle(mask: np.ndarray, angle: float) -> float:
+    if angle == 0.0:
+        return _projection_sharpness_score(mask)
+    rotated = rotate_preview_image(mask, angle)
+    return _projection_sharpness_score(rotated)
+
+
+def _select_coarse_peaks(
+    samples: list[tuple[float, float]], min_separation: float
+) -> list[float]:
+    """Pick up to two well-separated coarse peaks to guard against narrow true maxima."""
+    ranked = sorted(samples, key=lambda item: item[1], reverse=True)
+    peaks: list[float] = []
+    for angle, _ in ranked:
+        if all(abs(angle - existing) >= min_separation for existing in peaks):
+            peaks.append(angle)
+            if len(peaks) == 2:
+                break
+    return peaks
+
+
+def _search_mask_coarse_to_fine(
+    mask: np.ndarray,
+    *,
+    search_limit: float = FAST_SAFE_SKEW_LIMIT,
+    coarse_step: float = FAST_SEARCH_STEP,
+    fine_step: float = FINE_SEARCH_STEP,
+    min_foreground_pixels: int = MIN_FOREGROUND_PIXELS,
+) -> tuple[float, float, float]:
+    """Run a coarse-to-fine projection alignment search on a prebuilt mask."""
+    if int(np.count_nonzero(mask)) < min_foreground_pixels:
+        return 0.0, 0.0, 0.0
+
+    zero_score = _score_mask_at_angle(mask, 0.0)
+    if zero_score <= 0.0:
+        return 0.0, 0.0, 0.0
+
+    coarse_angles = np.arange(-search_limit, search_limit + coarse_step / 2.0, coarse_step)
+    coarse_samples: list[tuple[float, float]] = []
+    for angle in coarse_angles:
+        angle_f = round(float(angle), 4)
+        score = zero_score if angle_f == 0.0 else _score_mask_at_angle(mask, angle_f)
+        coarse_samples.append((angle_f, score))
+
+    peaks = _select_coarse_peaks(coarse_samples, min_separation=max(1.0, 2.0 * coarse_step))
+
+    best_rotation = 0.0
+    best_score = zero_score
+    evaluated_angles: set[float] = {0.0}
+
+    for peak in peaks:
+        low = max(-search_limit, peak - coarse_step)
+        high = min(search_limit, peak + coarse_step)
+        fine_angles = np.arange(low, high + fine_step / 2.0, fine_step)
+        for angle in fine_angles:
+            angle_f = round(float(angle), 2)
+            if angle_f in evaluated_angles:
+                continue
+            evaluated_angles.add(angle_f)
+            score = _score_mask_at_angle(mask, angle_f)
+            if score > best_score:
+                best_rotation = angle_f
+                best_score = score
+
+    return best_rotation, zero_score, best_score
 
 
 def detect_tilt_angle_fast(rgb_image: np.ndarray) -> float:
@@ -335,63 +555,96 @@ def search_best_fast_rotation(
     rgb_image: np.ndarray,
     search_limit: float = FAST_SAFE_SKEW_LIMIT,
     step: float = FAST_SEARCH_STEP,
+    *,
+    fine_step: float = FINE_SEARCH_STEP,
+    min_score_improvement_ratio: float = FAST_MIN_SCORE_IMPROVEMENT_RATIO,
+    min_foreground_pixels: int = MIN_FOREGROUND_PIXELS,
+    margin_trim_ratio: float = DETECTION_MARGIN_TRIM_RATIO,
+    max_detection_dimension: int = FAST_DETECTION_MAX_DIMENSION,
 ) -> tuple[float, float, float]:
-    resized_image = resize_for_fast_detection(rgb_image)
-    best_rotation = 0.0
-    best_text_score = float("-inf")
-    zero_rotation_score = horizontal_text_score(resized_image)
-
-    for rotation in np.arange(-search_limit, search_limit + step / 2, step):
-        rotated_preview = rotate_preview_image(resized_image, float(rotation))
-        text_score = horizontal_text_score(rotated_preview)
-
-        if text_score > best_text_score:
-            best_rotation = float(rotation)
-            best_text_score = text_score
-
-    if best_text_score <= zero_rotation_score * FAST_MIN_SCORE_IMPROVEMENT_RATIO:
-        best_rotation = 0.0
-
-    rotated_preview = rotate_preview_image(resized_image, best_rotation)
-    residual_angle = detect_tilt_angle_fast(rotated_preview)
-
-    logger.info(
-        "Fast rotation search: best_rotation=%.4f zero_score=%.4f best_score=%.4f residual_angle=%.4f",
-        best_rotation,
-        zero_rotation_score,
-        best_text_score,
-        residual_angle,
+    """Find the optimal deskew rotation angle using coarse-to-fine projection alignment."""
+    mask = _prepare_detection_mask(
+        rgb_image,
+        max_dimension=max_detection_dimension,
+        margin_trim_ratio=margin_trim_ratio,
+    )
+    best_rotation, zero_score, best_score = _search_mask_coarse_to_fine(
+        mask,
+        search_limit=search_limit,
+        coarse_step=step,
+        fine_step=fine_step,
+        min_foreground_pixels=min_foreground_pixels,
     )
 
-    return best_rotation, zero_rotation_score, best_text_score
-
-
-def deskew_image_bytes(image: np.ndarray) -> DeskewResult:
-    coarse_angle = detect_tilt_angle_fast(image)
-    applied_rotation, _, _ = search_best_fast_rotation(image)
-    original_angle = applied_rotation if applied_rotation != 0.0 else coarse_angle
-    skewed = is_skewed(original_angle)
-    applied_rotation = applied_rotation if skewed else 0.0
-
-    if skewed:
-        corrected = rotate_image(image, applied_rotation)
-        rotated_angle = detect_tilt_angle_fast(corrected)
-        enhanced = enhance_text(corrected)
-    else:
-        corrected = image
-        rotated_angle = original_angle
-        enhanced = image
+    if zero_score <= 0.0 or best_score < zero_score * min_score_improvement_ratio:
+        best_rotation = 0.0
 
     logger.info(
-        "Fast deskew result: skewed=%s original_angle=%.4f applied_rotation=%.4f rotated_angle=%.4f",
+        "Projection rotation search: best_rotation=%.4f zero_score=%.4f best_score=%.4f",
+        best_rotation,
+        zero_score,
+        best_score,
+    )
+
+    return best_rotation, zero_score, best_score
+
+
+def deskew_image_bytes(
+    image: np.ndarray,
+    config: DeskewConfig | None = None,
+) -> DeskewResult:
+    """Detect skew on a decoded page image and return corrected/enhanced outputs."""
+    cfg = config or DeskewConfig()
+    detected_angle, zero_score, best_score = search_best_fast_rotation(
+        image,
+        search_limit=cfg.search_limit,
+        step=cfg.coarse_step,
+        fine_step=cfg.fine_step,
+        min_score_improvement_ratio=cfg.min_score_improvement_ratio,
+        min_foreground_pixels=cfg.min_foreground_pixels,
+        margin_trim_ratio=cfg.margin_trim_ratio,
+        max_detection_dimension=cfg.max_detection_dimension,
+    )
+
+    skewed = detected_angle != 0.0 and is_skewed(
+        detected_angle, threshold=cfg.skew_threshold
+    )
+    applied_rotation = detected_angle if skewed else 0.0
+
+    if skewed:
+        corrected = rotate_image(image, applied_rotation, crop=cfg.crop)
+        residual_mask = _prepare_detection_mask(
+            corrected,
+            max_dimension=cfg.max_detection_dimension,
+            margin_trim_ratio=cfg.margin_trim_ratio,
+        )
+        rotated_angle, res_zero, res_best = _search_mask_coarse_to_fine(
+            residual_mask,
+            search_limit=min(cfg.search_limit, RESIDUAL_SEARCH_WINDOW),
+            coarse_step=cfg.coarse_step,
+            fine_step=cfg.fine_step,
+            min_foreground_pixels=cfg.min_foreground_pixels,
+        )
+        if res_zero <= 0.0 or res_best < res_zero * cfg.min_score_improvement_ratio:
+            rotated_angle = 0.0
+    else:
+        corrected = image
+        rotated_angle = detected_angle
+
+    enhanced = enhance_text(corrected) if cfg.enhance else corrected
+
+    logger.info(
+        "Deskew result: skewed=%s original_angle=%.4f applied_rotation=%.4f rotated_angle=%.4f zero_score=%.4f best_score=%.4f",
         skewed,
-        original_angle,
+        detected_angle,
         applied_rotation,
         rotated_angle,
+        zero_score,
+        best_score,
     )
 
     return DeskewResult(
-        original_angle=original_angle,
+        original_angle=detected_angle,
         rotated_angle=rotated_angle,
         applied_rotation=applied_rotation,
         skewed=skewed,
@@ -400,14 +653,17 @@ def deskew_image_bytes(image: np.ndarray) -> DeskewResult:
     )
 
 
-def deskew_image(document_bytes: bytes) -> DeskewResult:
+def deskew_image(
+    document_bytes: bytes,
+    config: DeskewConfig | None = None,
+) -> DeskewResult:
     if is_pdf_bytes(document_bytes) and get_pdf_page_count(document_bytes) != 1:
         raise InvalidDocumentError(
             "deskew_image accepts image files or single-page PDFs only."
         )
 
     image = decode_document(document_bytes)
-    return deskew_image_bytes(image)
+    return deskew_image_bytes(image, config=config)
 
 
 def encode_png(image: np.ndarray) -> bytes:
@@ -419,6 +675,25 @@ def encode_png(image: np.ndarray) -> bytes:
     success, encoded = cv2.imencode(".png", image_to_encode)
     if not success:
         raise ImageEncodingError("Failed to encode processed image as PNG.")
+
+    return encoded.tobytes()
+
+
+def encode_jpeg(image: np.ndarray, quality: int = DEFAULT_PDF_JPEG_QUALITY) -> bytes:
+    """Encode a 2D or RGB image as JPEG bytes for compact PDF embedding."""
+    if image.ndim == 2:
+        image_to_encode = image
+    else:
+        image_to_encode = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+
+    clamped_quality = max(1, min(100, int(quality)))
+    success, encoded = cv2.imencode(
+        ".jpg",
+        image_to_encode,
+        [cv2.IMWRITE_JPEG_QUALITY, clamped_quality],
+    )
+    if not success:
+        raise ImageEncodingError("Failed to encode processed image as JPEG.")
 
     return encoded.tobytes()
 
@@ -442,19 +717,34 @@ def build_output_pdf_filename(filename: str, suffix: str = "_deskewed.pdf") -> s
     return build_output_filename(filename, suffix=suffix)
 
 
-def build_pdf_document(items: list[BulkDeskewItem]) -> bytes:
+def build_pdf_document(
+    items: list[BulkDeskewItem],
+    *,
+    jpeg_quality: int | None = DEFAULT_PDF_JPEG_QUALITY,
+    use_enhanced: bool = False,
+) -> bytes:
+    """Assemble deskewed pages into a single PDF document."""
     pdf = fitz.open()
 
     try:
         for item in items:
-            image_bytes = encode_png(item.result.enhanced_image)
-            image_doc = fitz.open(stream=image_bytes, filetype="png")
-            rect = image_doc[0].rect
+            image = (
+                item.result.enhanced_image
+                if use_enhanced
+                else item.result.corrected_image
+            )
+            height, width = image.shape[:2]
+            rect = fitz.Rect(0, 0, float(width), float(height))
             page = pdf.new_page(width=rect.width, height=rect.height)
-            page.insert_image(rect, stream=image_bytes)
-            image_doc.close()
 
-        return pdf.tobytes()
+            if jpeg_quality is not None and not (image.ndim == 2 and use_enhanced):
+                image_bytes = encode_jpeg(image, quality=jpeg_quality)
+            else:
+                image_bytes = encode_png(image)
+
+            page.insert_image(rect, stream=image_bytes)
+
+        return pdf.tobytes(deflate=True)
     finally:
         pdf.close()
 
@@ -462,7 +752,10 @@ def build_pdf_document(items: list[BulkDeskewItem]) -> bytes:
 def deskew_images_bulk(
     files: list[tuple[str, bytes]],
     compile_pdf: bool = False,
+    config: DeskewConfig | None = None,
 ) -> list[BulkDeskewItem] | list[CompiledDocument]:
+    cfg = config or DeskewConfig()
+
     if compile_pdf:
         compiled_documents: list[CompiledDocument] = []
 
@@ -476,7 +769,7 @@ def deskew_images_bulk(
             items: list[BulkDeskewItem] = []
 
             for page_index, page_image in enumerate(pages, start=1):
-                result = deskew_image_bytes(page_image)
+                result = deskew_image_bytes(page_image, config=cfg)
                 items.append(
                     BulkDeskewItem(
                         original_filename=original_filename,
@@ -492,7 +785,11 @@ def deskew_images_bulk(
                 CompiledDocument(
                     original_filename=original_filename,
                     output_filename=build_output_pdf_filename(original_filename),
-                    content_bytes=build_pdf_document(items),
+                    content_bytes=build_pdf_document(
+                        items,
+                        jpeg_quality=cfg.pdf_jpeg_quality,
+                        use_enhanced=cfg.enhance,
+                    ),
                     media_type="application/pdf",
                     items=items,
                 )
@@ -507,7 +804,7 @@ def deskew_images_bulk(
         is_multi_page_pdf = is_pdf_bytes(document_bytes) and len(pages) > 1
 
         for page_index, page_image in enumerate(pages, start=1):
-            result = deskew_image_bytes(page_image)
+            result = deskew_image_bytes(page_image, config=cfg)
             output_filename = (
                 build_output_filename_for_page(original_filename, page_index)
                 if is_multi_page_pdf
@@ -524,13 +821,22 @@ def deskew_images_bulk(
     return results
 
 
-def build_bulk_zip(items: list[BulkDeskewItem]) -> bytes:
+def build_bulk_zip(
+    items: list[BulkDeskewItem],
+    *,
+    use_enhanced: bool = False,
+) -> bytes:
     metadata: list[dict[str, str | float | bool]] = []
     buffer = io.BytesIO()
 
     with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
         for item in items:
-            archive.writestr(item.output_filename, encode_png(item.result.enhanced_image))
+            image = (
+                item.result.enhanced_image
+                if use_enhanced
+                else item.result.corrected_image
+            )
+            archive.writestr(item.output_filename, encode_png(image))
             metadata.append(
                 {
                     "input_filename": item.original_filename,
