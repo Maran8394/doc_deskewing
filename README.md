@@ -1,158 +1,97 @@
 # doc-deskewing
 
-Internal pip package for document deskewing.
+Internal Python package for document deskewing and geometric rectification.
 
-## Install From Git
-
-```bash
-pip install "git@github.com:Maran8394/doc_deskewing.git"
-```
-
-Or pin a branch / tag:
+## Install
 
 ```bash
-pip install "git@github.com:Maran8394/doc_deskewing.git@main"
-pip install "git@github.com:Maran8394/doc_deskewing.git@v1.0.0"
+pip install "git+ssh://git@github.com/Maran8394/doc_deskewing.git@feat/coarse-to-fine-deskew"
 ```
 
 For local development:
 
 ```bash
-pip install .
+pip install -e .
 ```
 
-## Import And Use In Python
+## Available Classes & Usage
+
+The package provides two approaches depending on your document type:
+
+1. **`DeskewConfig` + `deskew_image` / `deskew_images_bulk`** — Fast coarse-to-fine rigid rotation for standard skewed scans and PDFs.
+2. **`DocumentRectifier` + `RectificationConfig`** — Two-stage adaptive rectifier that runs rigid rotation first and applies smooth band-wise unwarping (`cv2.remap`) when skew varies top-to-bottom (camera perspective or paper curl).
+
+### 1. Standard Rigid Deskewing (`DeskewConfig`)
+
+Single image or single-page PDF:
 
 ```python
 from pathlib import Path
 
-from doc_deskewing import deskew_image, encode_png
+from doc_deskewing import DeskewConfig, deskew_image, encode_png
 
-image_bytes = Path("invoice.jpg").read_bytes()
-result = deskew_image(image_bytes)
-Path("invoice_deskewed.png").write_bytes(encode_png(result.enhanced_image))
+doc_bytes = Path("invoice.pdf").read_bytes()
+result = deskew_image(doc_bytes, config=DeskewConfig())
+Path("invoice_deskewed.png").write_bytes(encode_png(result.corrected_image))
 ```
 
-`deskew_image` accepts:
-
-- An image file as bytes
-- A single-page PDF as bytes
-
-If the detected angle is within the skew threshold (default is **1.0 degree**), the package skips rotation and text enhancement, returning the original image to preserve quality.
-
-### DeskewResult Attributes
-
-When you call `deskew_image`, it returns a `DeskewResult` object with the following fields:
-
-| Attribute | Type | Description |
-| :--- | :--- | :--- |
-| `original_angle` | `float` | The detected skew angle of the input document. |
-| `rotated_angle` | `float` | The detected angle after correction (should be near 0.0). |
-| `applied_rotation` | `float` | The actual rotation applied (0.0 if not skewed). |
-| `skewed` | `bool` | `True` if the `abs(original_angle)` exceeded the 1.0° threshold. |
-| `corrected_image` | `ndarray` | The image after rotation and cropping (original if not skewed). |
-| `enhanced_image` | `ndarray` | The binarized/cleaned image ready for OCR (original if not skewed). |
-
-Bulk usage:
-
-```python
-from pathlib import Path
-
-from doc_deskewing import deskew_images_bulk, encode_png
-
-files = [
-    ("invoice_1.jpg", Path("invoice_1.jpg").read_bytes()),
-    ("statement.pdf", Path("statement.pdf").read_bytes()),
-]
-
-results = deskew_images_bulk(files)
-
-for item in results:
-    Path(item.output_filename).write_bytes(encode_png(item.result.enhanced_image))
-```
-
-Available imports:
-
-```python
-from doc_deskewing import (
-    deskew_image,
-    deskew_images_bulk,
-    encode_png,
-    DeskewResult,
-    BulkDeskewItem,
-    CompiledDocument,
-)
-```
-
-`deskew_images_bulk` accepts multiple files. Each file can be:
-
-- An image
-- A single-page PDF
-- A multi-page PDF
-
-For multi-page PDFs, the method returns one `BulkDeskewItem` per page.
-
-If you pass `compile_pdf=True`, the method accepts PDF inputs only and returns one `CompiledDocument` per input PDF.
-
-## Expected Inputs
-
-1. Read the source file into bytes.
-2. Pass the bytes into `deskew_image(...)` for one file or `deskew_images_bulk(...)` for many files.
-3. Save `result.enhanced_image` using `encode_png(...)`.
-
-Example with a single-page PDF:
-
-```python
-from pathlib import Path
-
-from doc_deskewing import deskew_image, encode_png
-
-pdf_bytes = Path("page.pdf").read_bytes()
-result = deskew_image(pdf_bytes)
-Path("page_deskewed.png").write_bytes(encode_png(result.enhanced_image))
-```
-
-Example with a multi-page PDF:
-
-```python
-from pathlib import Path
-
-from doc_deskewing import deskew_images_bulk, encode_png
-
-results = deskew_images_bulk([
-    ("report.pdf", Path("report.pdf").read_bytes()),
-])
-
-for item in results:
-    Path(item.output_filename).write_bytes(encode_png(item.result.enhanced_image))
-```
-
-Example with a multi-page PDF compiled back into one PDF:
+Bulk images or multi-page PDFs (compiled back to PDF):
 
 ```python
 from pathlib import Path
 
 from doc_deskewing import deskew_images_bulk
 
-compiled_documents = deskew_images_bulk(
+compiled_docs = deskew_images_bulk(
     [("report.pdf", Path("report.pdf").read_bytes())],
     compile_pdf=True,
 )
-
-compiled_pdf = compiled_documents[0]
-Path(compiled_pdf.output_filename).write_bytes(compiled_pdf.content_bytes)
+Path(compiled_docs[0].output_filename).write_bytes(compiled_docs[0].content_bytes)
 ```
 
-When `compile_pdf=True`:
+### 2. Adaptive Perspective & Curl Rectification (`DocumentRectifier`)
 
-- input files must be PDFs
-- output items are `CompiledDocument`
-- each `CompiledDocument` still includes `items` with the per-page `BulkDeskewItem` results
+Use `DocumentRectifier` when documents may have perspective tilt or curved lines across the page:
 
-## Publish internally
+```python
+from pathlib import Path
 
-Typical flow:
+from doc_deskewing import DocumentRectifier, RectificationConfig, encode_png
 
-1. Build the wheel with `python -m build`
-2. Upload `dist/*.whl` to your internal PyPI or artifact registry
-3. Install in other services with `pip install doc-deskewing==1.0.0`
+rectifier = DocumentRectifier(RectificationConfig())
+
+# Single image or single-page PDF
+result = rectifier.rectify_image(Path("page.jpg").read_bytes())
+Path("page_rectified.png").write_bytes(encode_png(result.corrected_image))
+
+# Multi-page PDFs compiled back to PDF
+compiled_docs = rectifier.rectify_bulk(
+    [("report.pdf", Path("report.pdf").read_bytes())],
+    compile_pdf=True,
+)
+Path(compiled_docs[0].output_filename).write_bytes(compiled_docs[0].content_bytes)
+```
+
+## Result Fields
+
+`deskew_image` returns `DeskewResult`, and `DocumentRectifier` returns `RectificationResult` (which extends `DeskewResult`):
+
+| Attribute | Type | Description |
+| :--- | :--- | :--- |
+| `original_angle` | `float` | Detected global skew angle of the input page (degrees). |
+| `applied_rotation` | `float` | Rigid rotation actually applied (`0.0` if below threshold). |
+| `rotated_angle` | `float` | Residual skew angle measured after correction. |
+| `skewed` | `bool` | `True` if rigid rotation or rectification was applied. |
+| `corrected_image` | `ndarray` | Clean deskewed/rectified image preserving original color/grayscale. |
+| `enhanced_image` | `ndarray` | Binarized image if `enhance=True`, otherwise same as `corrected_image`. |
+| `rectified` | `bool` | *(RectificationResult only)* `True` if non-rigid band unwarping ran. |
+| `angle_spread` | `float` | *(RectificationResult only)* Max minus min band angle across the page. |
+| `band_angles` | `list[tuple[float, float]]` | *(RectificationResult only)* `(normalized_y, angle)` pairs per band. |
+
+## Verification Script
+
+Run `DocumentRectifier` against every document in `test_docs/` and save side-by-side `original/` and `deskewd/` folders per document:
+
+```bash
+python run_rectifier_test.py --input-dir test_docs --output-dir rectifier_outputs
+```
