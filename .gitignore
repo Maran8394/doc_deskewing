@@ -12,3 +12,9 @@ dist/
 
 # Outputs
 *.pdf
+*.png
+*.jpg
+*.jpeg
+*.json
+HoughTransform.ipynb
+HoughTransform.ipynb

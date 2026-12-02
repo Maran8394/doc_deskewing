@@ -86,11 +86,3 @@ Path(compiled_docs[0].output_filename).write_bytes(compiled_docs[0].content_byte
 | `RectificationConfig.non_uniform_threshold` | `0.45` | Band-angle spread (degrees) that triggers non-rigid unwarping. |
 
 ---
-
-## 5. Run Verification Script on `test_docs/`
-
-Creates one folder per document with `original/` and `deskewd/` subfolders:
-
-```bash
-python run_rectifier_test.py --input-dir test_docs --output-dir rectifier_outputs
-```
