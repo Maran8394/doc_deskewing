@@ -1,3 +1,8 @@
+from .rectifier import (
+    DocumentRectifier,
+    RectificationConfig,
+    RectificationResult,
+)
 from .service import (
     BulkDeskewItem,
     CompiledDocument,
@@ -27,11 +32,14 @@ __all__ = [
     "CompiledDocument",
     "DeskewConfig",
     "DeskewResult",
+    "DocumentRectifier",
     "ImageEncodingError",
     "InvalidDocumentError",
     "ImageProcessingError",
     "ImageTooLargeError",
     "InvalidImageError",
+    "RectificationConfig",
+    "RectificationResult",
     "build_bulk_zip",
     "build_output_filename",
     "build_output_pdf_filename",
