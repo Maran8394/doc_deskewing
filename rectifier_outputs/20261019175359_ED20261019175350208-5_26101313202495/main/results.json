@@ -1,0 +1,225 @@
+{
+  "branch": "main",
+  "document": "20261019175359_ED20261019175350208-5_26101313202495.pdf",
+  "page_count": 18,
+  "elapsed_seconds": 58.057,
+  "output_pdf": "20261019175359_ED20261019175350208-5_26101313202495_deskewed.pdf",
+  "output_pdf_bytes": 197863017,
+  "pages": [
+    {
+      "page": 1,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 2,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 3,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 4,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 5,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 6,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 7,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 8,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 9,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 10,
+      "skewed": true,
+      "original_angle": 1.5,
+      "applied_rotation": 1.5,
+      "rotated_angle": 0.0,
+      "shape": [
+        2289,
+        1607
+      ]
+    },
+    {
+      "page": 11,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 12,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 13,
+      "skewed": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 14,
+      "skewed": false,
+      "original_angle": 0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.5,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 15,
+      "skewed": false,
+      "original_angle": 0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.5,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 16,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 17,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    },
+    {
+      "page": 18,
+      "skewed": false,
+      "original_angle": 1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 1.0,
+      "shape": [
+        2340,
+        1654,
+        3
+      ]
+    }
+  ]
+}

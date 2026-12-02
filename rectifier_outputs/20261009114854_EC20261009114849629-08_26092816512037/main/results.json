@@ -1,0 +1,81 @@
+{
+  "branch": "main",
+  "document": "20261009114854_EC20261009114849629-08_26092816512037.pdf",
+  "page_count": 6,
+  "elapsed_seconds": 19.242,
+  "output_pdf": "20261009114854_EC20261009114849629-08_26092816512037_deskewed.pdf",
+  "output_pdf_bytes": 58533677,
+  "pages": [
+    {
+      "page": 1,
+      "skewed": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.0,
+      "shape": [
+        2339,
+        1653,
+        3
+      ]
+    },
+    {
+      "page": 2,
+      "skewed": false,
+      "original_angle": -0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": -0.5,
+      "shape": [
+        2336,
+        1657,
+        3
+      ]
+    },
+    {
+      "page": 3,
+      "skewed": true,
+      "original_angle": -7.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.5,
+      "shape": [
+        2304,
+        1652
+      ]
+    },
+    {
+      "page": 4,
+      "skewed": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.0,
+      "shape": [
+        2336,
+        1657,
+        3
+      ]
+    },
+    {
+      "page": 5,
+      "skewed": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.0,
+      "shape": [
+        2336,
+        1657,
+        3
+      ]
+    },
+    {
+      "page": 6,
+      "skewed": false,
+      "original_angle": 0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": 0.5,
+      "shape": [
+        2336,
+        1657,
+        3
+      ]
+    }
+  ]
+}

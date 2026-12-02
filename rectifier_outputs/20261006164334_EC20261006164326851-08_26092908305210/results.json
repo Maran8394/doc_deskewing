@@ -1,0 +1,63 @@
+{
+  "document": "20261006164334_EC20261006164326851-08_26092908305210.pdf",
+  "folder": "rectifier_outputs/20261006164334_EC20261006164326851-08_26092908305210",
+  "page_count": 6,
+  "elapsed_seconds": 3.181,
+  "output_pdf": "20261006164334_EC20261006164326851-08_26092908305210_deskewed.pdf",
+  "pages": [
+    {
+      "page": 1,
+      "skewed": true,
+      "rectified": true,
+      "original_angle": -1.7,
+      "applied_rotation": -1.7,
+      "angle_spread": 1.7,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 2,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.9,
+      "applied_rotation": -0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 3,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 4,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 5,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.7,
+      "applied_rotation": -0.7,
+      "angle_spread": 0.3,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 6,
+      "skewed": true,
+      "rectified": true,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.5,
+      "rotated_angle": 0.0
+    }
+  ]
+}

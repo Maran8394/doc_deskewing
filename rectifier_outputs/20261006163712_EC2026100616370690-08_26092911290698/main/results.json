@@ -1,0 +1,58 @@
+{
+  "branch": "main",
+  "document": "20261006163712_EC2026100616370690-08_26092911290698.pdf",
+  "page_count": 4,
+  "elapsed_seconds": 12.089,
+  "output_pdf": "20261006163712_EC2026100616370690-08_26092911290698_deskewed.pdf",
+  "output_pdf_bytes": 47898439,
+  "pages": [
+    {
+      "page": 1,
+      "skewed": false,
+      "original_angle": -1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": -1.0,
+      "shape": [
+        2422,
+        1664,
+        3
+      ]
+    },
+    {
+      "page": 2,
+      "skewed": false,
+      "original_angle": -0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": -0.5,
+      "shape": [
+        2394,
+        1658,
+        3
+      ]
+    },
+    {
+      "page": 3,
+      "skewed": false,
+      "original_angle": -0.5,
+      "applied_rotation": 0.0,
+      "rotated_angle": -0.5,
+      "shape": [
+        2392,
+        1666,
+        3
+      ]
+    },
+    {
+      "page": 4,
+      "skewed": false,
+      "original_angle": -1.0,
+      "applied_rotation": 0.0,
+      "rotated_angle": -1.0,
+      "shape": [
+        2399,
+        1659,
+        3
+      ]
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "document": "20261109141117_ED20261109141110603-5_26110312113521.pdf",
+  "folder": "rectifier_outputs/20261109141117_ED20261109141110603-5_26110312113521",
+  "page_count": 37,
+  "elapsed_seconds": 16.887,
+  "output_pdf": "20261109141117_ED20261109141110603-5_26110312113521_deskewed.pdf",
+  "pages": [
+    {
+      "page": 1,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.6,
+      "applied_rotation": 0.6,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 2,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.7,
+      "applied_rotation": -0.7,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 3,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.9,
+      "applied_rotation": 0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 4,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 5,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.8,
+      "applied_rotation": 0.8,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 6,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 7,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.2,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.2,
+      "rotated_angle": 0.2
+    },
+    {
+      "page": 8,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": -0.3,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.1,
+      "rotated_angle": -0.3
+    },
+    {
+      "page": 9,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.3,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.3,
+      "rotated_angle": 0.3
+    },
+    {
+      "page": 10,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.5,
+      "applied_rotation": -0.5,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 11,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.5,
+      "applied_rotation": 0.5,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 12,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.6,
+      "applied_rotation": -0.6,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 13,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.9,
+      "applied_rotation": 0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 14,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 15,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.9,
+      "applied_rotation": 0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 16,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.0,
+      "applied_rotation": -1.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 17,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.6,
+      "applied_rotation": 0.6,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 18,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.7,
+      "applied_rotation": -0.7,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 19,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 1.0,
+      "applied_rotation": 1.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 20,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 21,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.7,
+      "applied_rotation": 0.7,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 22,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.9,
+      "applied_rotation": -0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 23,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.9,
+      "applied_rotation": 0.9,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 24,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.1,
+      "applied_rotation": -1.1,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 25,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 26,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 27,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 0.6,
+      "applied_rotation": 0.6,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 28,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -0.4,
+      "applied_rotation": -0.4,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 29,
+      "skewed": true,
+      "rectified": true,
+      "original_angle": -1.0,
+      "applied_rotation": -1.0,
+      "angle_spread": 0.8,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 30,
+      "skewed": true,
+      "rectified": true,
+      "original_angle": -2.0,
+      "applied_rotation": -2.0,
+      "angle_spread": 0.9,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 31,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.4,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 32,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": -1.4,
+      "applied_rotation": -1.4,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 33,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 1.3,
+      "applied_rotation": 1.3,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 34,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 1.4,
+      "applied_rotation": 1.4,
+      "angle_spread": 0.0,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 35,
+      "skewed": false,
+      "rectified": false,
+      "original_angle": 0.0,
+      "applied_rotation": 0.0,
+      "angle_spread": 0.2,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 36,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 2.0,
+      "applied_rotation": 2.0,
+      "angle_spread": 0.2,
+      "rotated_angle": 0.0
+    },
+    {
+      "page": 37,
+      "skewed": true,
+      "rectified": false,
+      "original_angle": 1.0,
+      "applied_rotation": 1.0,
+      "angle_spread": 0.2,
+      "rotated_angle": 0.0
+    }
+  ]
+}
